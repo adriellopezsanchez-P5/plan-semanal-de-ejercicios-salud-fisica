@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio: Plan de Bienestar Físico</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .drag-over { border-color: #3b82f6 !important; background-color: #eff6ff !important; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const Icons = {
+            Brain: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>,
+            Dumbbell: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m14.4 14.4 5.6 5.6"/><path d="m9.6 9.6-5.6-5.6"/><path d="m16 8-8 8"/><path d="m8 16-1.5 1.5"/><path d="m16 8 1.5-1.5"/><path d="m20.5 5.5-2-2"/><path d="m5.5 20.5-2-2"/><path d="m2 16.5 5.5 5.5"/><path d="m16.5 2 5.5 5.5"/></svg>,
+            Heart: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>,
+            Moon: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>,
+            Apple: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>,
+            AlertTriangle: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+            Camera: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>,
+            Check: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+        };
+
+        const exercises = [
+            { id: 1, name: "Baile / Zumba", type: "Cardio", color: "bg-rose-500", icon: "🔥" },
+            { id: 2, name: "Trote Ligero", type: "Cardio", color: "bg-rose-500", icon: "🏃" },
+            { id: 3, name: "Ciclismo", type: "Cardio", color: "bg-rose-500", icon: "🚴" },
+            { id: 4, name: "Pesas / Calistenia", type: "Fuerza", color: "bg-indigo-500", icon: "🏋️" },
+            { id: 5, name: "Entrenamiento Funcional", type: "Fuerza", color: "bg-indigo-500", icon: "💪" },
+            { id: 6, name: "Flexiones y Sentadillas", type: "Fuerza", color: "bg-indigo-500", icon: "🤸" },
+            { id: 7, name: "Yoga", type: "Flexibilidad", color: "bg-emerald-500", icon: "🧘" },
+            { id: 8, name: "Estiramientos Activos", type: "Flexibilidad", color: "bg-emerald-500", icon: "🧘‍♂️" }
+        ];
+
+        const App = () => {
+            const [step, setStep] = useState('start');
+            const [studentName, setStudentName] = useState("");
+            
+            // Estado Fichas
+            const [cardIndex, setCardIndex] = useState(0);
+            const [showQuestion, setShowQuestion] = useState(false);
+            const [quizAnswers, setQuizAnswers] = useState([]); // Guarda { isCorrect }
+            const [quizFeedback, setQuizFeedback] = useState(null);
+
+            // Estado Planificador
+            const [plan, setPlan] = useState({ Lunes: [], Martes: [], Miercoles: [], Jueves: [], Viernes: [] });
+            const [planError, setPlanError] = useState("");
+            const [evaluation, setEvaluation] = useState(null); // { score, messages }
+
+            const cards = [
+                {
+                    title: "1. El Sedentarismo y el Estrés",
+                    icon: <Icons.Heart />,
+                    content: "Pasar demasiado tiempo inactivos o frente a pantallas eleva el cortisol (hormona del estrés). El ejercicio físico agudo disminuye la respuesta cardiovascular ante los estresores diarios y reduce la ansiedad.",
+                    question: {
+                        text: "¿Cuál es el principal efecto biológico del ejercicio frente al estrés escolar?",
+                        options: [
+                            { text: "Disminuye el cortisol y la reactividad cardiovascular.", isCorrect: true, feedback: "¡Correcto! El cuerpo aprende a regular su respuesta ante la tensión." },
+                            { text: "Aumenta la adrenalina para estar estresado todo el día.", isCorrect: false, feedback: "Incorrecto. El ejercicio regula el sistema, no lo satura." },
+                            { text: "Causa agotamiento para no poder pensar en los problemas.", isCorrect: false, feedback: "Falso. El objetivo es equilibrar, no agotar la mente." }
+                        ]
+                    }
+                },
+                {
+                    title: "2. El Cerebro y los Antojos",
+                    icon: <Icons.Brain />,
+                    content: "Al hacer ejercicio, tu cerebro libera BDNF (factor neurotrófico) y dopamina. Esto 'distrae' a la mente de estados negativos y reduce drásticamente el deseo impulsivo de consumir azúcar o comida chatarra.",
+                    question: {
+                        text: "¿Por qué el ejercicio ayuda a controlar la adicción al azúcar?",
+                        options: [
+                            { text: "Porque quema rápidamente las calorías del azúcar ingerido.", isCorrect: false, feedback: "Aunque quema calorías, el control de la adicción ocurre a nivel cerebral." },
+                            { text: "Porque libera dopamina, compitiendo con la recompensa que da la comida chatarra.", isCorrect: true, feedback: "¡Exacto! Sustituyes una recompensa tóxica por una natural." },
+                            { text: "Porque el sudor elimina el azúcar de la sangre.", isCorrect: false, feedback: "Falso, es un proceso neuroquímico, no de sudoración." }
+                        ]
+                    }
+                },
+                {
+                    title: "3. El Equilibrio Biopsicosocial",
+                    icon: <Icons.Dumbbell />,
+                    content: "Un plan saludable requiere homeostasis. Necesitas CARDIO (fortalece corazón y pulmones), FUERZA (protege huesos, músculos y mejora postura) y FLEXIBILIDAD (libera tensión muscular y oxigena el cerebro).",
+                    question: {
+                        text: "¿Qué sucede si un plan de ejercicio solo incluye entrenamiento de Fuerza?",
+                        options: [
+                            { text: "Es perfecto, porque los músculos son lo único importante para la salud.", isCorrect: false, feedback: "Falso. La salud integral requiere también corazón fuerte y flexibilidad." },
+                            { text: "Se pierde el equilibrio; se requiere también cardio y flexibilidad para evitar lesiones y tensiones.", isCorrect: true, feedback: "¡Muy bien! El cuerpo necesita los 3 pilares para funcionar al 100%." },
+                            { text: "No pasa nada, cualquier ejercicio es igual de efectivo para el cerebro.", isCorrect: false, feedback: "Incorrecto. Diferentes ejercicios aportan beneficios distintos." }
+                        ]
+                    }
+                },
+                {
+                    title: "4. Higiene del Sueño",
+                    icon: <Icons.Moon />,
+                    content: "Los adolescentes necesitan entre 9 y 10 horas de sueño. La actividad física regular ayuda a regular el ritmo circadiano y promueve un sueño profundo, siempre y cuando no se realice justo antes de dormir.",
+                    question: {
+                        text: "¿Cuál es la relación correcta entre sueño y ejercicio?",
+                        options: [
+                            { text: "Hacer ejercicio intenso justo antes de dormir ayuda a caer desmayado.", isCorrect: false, feedback: "Cuidado, el ejercicio antes de dormir puede sobre-activarte." },
+                            { text: "El sedentarismo mejora el sueño porque el cuerpo no está cansado.", isCorrect: false, feedback: "Falso. El cuerpo necesita liberar energía para descansar adecuadamente." },
+                            { text: "El ejercicio regular regula el ritmo circadiano, facilitando un descanso reparador.", isCorrect: true, feedback: "¡Correcto! Te ayuda a conciliar un sueño de mayor calidad." }
+                        ]
+                    }
+                },
+                {
+                    title: "5. Alimentación Consciente",
+                    icon: <Icons.Apple />,
+                    content: "El 'Mindful Eating' significa prestar atención plena a lo que comes. Hacer ejercicio aumenta la conciencia corporal, ayudándote a identificar mejor cuándo tienes hambre real y cuándo es solo ansiedad.",
+                    question: {
+                        text: "¿Cómo apoya la actividad física a la alimentación consciente?",
+                        options: [
+                            { text: "Aumenta la conexión con el cuerpo, facilitando distinguir entre hambre física y emocional.", isCorrect: true, feedback: "¡Excelente! Un cuerpo activo 'escucha' mejor sus propias señales." },
+                            { text: "Permite comer comida rápida sin culpa porque ya quemaste las calorías.", isCorrect: false, feedback: "Ese es un mito dañino. La alimentación consciente busca nutrir, no compensar." },
+                            { text: "Te obliga a hacer dietas extremas para no perder el progreso del gimnasio.", isCorrect: false, feedback: "Falso. Las dietas extremas rompen la autorregulación." }
+                        ]
+                    }
+                }
+            ];
+
+            const handleAnswer = (option) => {
+                setQuizAnswers([...quizAnswers, { isCorrect: option.isCorrect }]);
+                setQuizFeedback(option);
+            };
+
+            const nextCard = () => {
+                setQuizFeedback(null);
+                setShowQuestion(false);
+                if (cardIndex < cards.length - 1) {
+                    setCardIndex(cardIndex + 1);
+                } else {
+                    setStep('builder');
+                }
+            };
+
+            // Drag & Drop Planificador
+            const handleDragStart = (e, exercise) => {
+                e.dataTransfer.setData("exercise", JSON.stringify(exercise));
+            };
+
+            const handleDrop = (e, day) => {
+                e.preventDefault();
+                e.currentTarget.classList.remove('drag-over');
+                
+                if (plan[day].length >= 2) {
+                    setPlanError(`Solo puedes agregar un máximo de 2 ejercicios el ${day}.`);
+                    setTimeout(() => setPlanError(""), 3000);
+                    return;
+                }
+
+                const exerciseData = e.dataTransfer.getData("exercise");
+                if (exerciseData) {
+                    const exercise = JSON.parse(exerciseData);
+                    // Agregamos con duración por defecto de 30 min y un ID único para la key
+                    const newItem = { ...exercise, duration: 30, uid: Date.now() };
+                    setPlan({ ...plan, [day]: [...plan[day], newItem] });
+                }
+            };
+
+            const handleDragOver = (e) => {
+                e.preventDefault();
+                e.currentTarget.classList.add('drag-over');
+            };
+
+            const handleDragLeave = (e) => {
+                e.currentTarget.classList.remove('drag-over');
+            };
+
+            const removeExercise = (day, uid) => {
+                const newDayPlan = plan[day].filter(item => item.uid !== uid);
+                setPlan({ ...plan, [day]: newDayPlan });
+            };
+
+            const updateDuration = (day, uid, newDuration) => {
+                const newDayPlan = plan[day].map(item => 
+                    item.uid === uid ? { ...item, duration: parseInt(newDuration) } : item
+                );
+                setPlan({ ...plan, [day]: newDayPlan });
+            };
+
+            // Algoritmo de Evaluación
+            const evaluatePlan = () => {
+                let emptyDays = 0;
+                let counts = { Cardio: 0, Fuerza: 0, Flexibilidad: 0 };
+                let totalDuration = 0;
+                
+                Object.values(plan).forEach(dayArr => {
+                    if (dayArr.length === 0) emptyDays++;
+                    dayArr.forEach(item => {
+                        counts[item.type]++;
+                        totalDuration += item.duration;
+                    });
+                });
+
+                if (emptyDays === 5) {
+                    setPlanError("Tu plan está vacío. Debes agregar ejercicios.");
+                    setTimeout(() => setPlanError(""), 3000);
+                    return;
+                }
+
+                let planScore = 10;
+                let messages = [];
+
+                // 1. Días de inactividad
+                if (emptyDays > 2) {
+                    planScore -= 2;
+                    messages.push("Penalización: Demasiados días inactivos. Intenta moverte al menos 3 o 4 días a la semana.");
+                }
+
+                // 2. Equilibrio
+                if (counts.Cardio === 0 || counts.Fuerza === 0 || counts.Flexibilidad === 0) {
+                    planScore -= 3;
+                    messages.push("Penalización: Te faltó incluir alguna categoría (Cardio, Fuerza o Flexibilidad). Tu cuerpo necesita las tres.");
+                } else if (counts.Cardio >= 2 && counts.Fuerza >= 1 && counts.Flexibilidad >= 1) {
+                    messages.push("✅ ¡Excelente balance! Incluiste variedad suficiente para lograr homeostasis.");
+                } else {
+                    planScore -= 1;
+                    messages.push("✅ Tienes las 3 categorías, pero el balance puede mejorar (intenta repetir más de una vez a la semana cada una).");
+                }
+
+                // 3. Sobrecarga
+                let maxType = Math.max(counts.Cardio, counts.Fuerza, counts.Flexibilidad);
+                if (maxType > 6) {
+                    planScore -= 2;
+                    messages.push("Penalización: ¡Cuidado con la sobrecarga! Repetir en exceso un mismo tipo de ejercicio puede causar lesiones o fatiga.");
+                }
+
+                // 4. Duración (Recomendación OMS ~150 min/semana moderado-intenso)
+                if (totalDuration < 90) {
+                    planScore -= 2;
+                    messages.push("Penalización: El tiempo total semanal es muy bajo. Procura acercarte a los 150 minutos semanales recomendados.");
+                } else if (totalDuration > 500) {
+                    planScore -= 1;
+                    messages.push("Penalización: ¡Demasiado volumen! Asegúrate de tener tiempo para que tus músculos descansen y se reparen.");
+                } else {
+                    messages.push(`✅ Duración óptima: Entrenarás ${totalDuration} minutos esta semana, ¡perfecto para tu salud!`);
+                }
+
+                if (planScore < 0) planScore = 0;
+
+                setEvaluation({ score: planScore, messages });
+                setStep('results');
+            };
+
+            const totalQuizScore = quizAnswers.filter(a => a.isCorrect).length;
+
+            if (step === 'start') {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="bg-white p-8 rounded-3xl shadow-xl max-w-md w-full fade-in text-center border-t-8 border-blue-600">
+                            <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600">
+                                <Icons.Dumbbell />
+                            </div>
+                            <h1 className="text-2xl font-black text-slate-800 uppercase mb-2">Laboratorio Físico</h1>
+                            
+                            <div className="bg-amber-50 p-4 rounded-xl border border-amber-200 mb-6 text-left">
+                                <p className="text-amber-800 font-bold text-sm flex items-center gap-2 mb-1">
+                                    <Icons.AlertTriangle /> Regla de la Actividad
+                                </p>
+                                <p className="text-amber-700 text-xs font-medium">
+                                    Este ejercicio es de <strong>Intento Único</strong>. Lee las fichas con cuidado porque las respuestas no se pueden corregir. Se anularán entregas duplicadas.
+                                </p>
+                            </div>
+                            
+                            <div className="relative mb-6">
+                                <input 
+                                    type="text" placeholder="Apellidos y Nombres"
+                                    className="w-full px-4 py-4 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 outline-none font-bold text-slate-700 text-center"
+                                    value={studentName} onChange={(e) => setStudentName(e.target.value)}
+                                />
+                            </div>
+                            <button 
+                                disabled={studentName.trim().length < 5}
+                                onClick={() => setStep('cards')}
+                                className="w-full bg-blue-600 text-white py-4 rounded-xl font-black uppercase tracking-widest hover:bg-blue-700 disabled:opacity-50 transition-all shadow-lg"
+                            >Acepto y Comienzo</button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (step === 'cards') {
+                const currentCard = cards[cardIndex];
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="bg-white rounded-3xl shadow-xl max-w-lg w-full overflow-hidden fade-in border border-slate-200">
+                            <div className="bg-slate-900 p-4 flex justify-between items-center text-white text-xs font-black uppercase tracking-widest">
+                                <span>Ficha de Estudio {cardIndex + 1} / 5</span>
+                                <span className="text-blue-400 truncate w-24 text-right">{studentName.split(' ')[0]}</span>
+                            </div>
+                            
+                            <div className="p-8">
+                                {!showQuestion ? (
+                                    <div className="text-center fade-in">
+                                        <div className="bg-blue-50 w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 text-blue-600">
+                                            {currentCard.icon}
+                                        </div>
+                                        <h2 className="text-2xl font-black text-slate-800 mb-4">{currentCard.title}</h2>
+                                        <p className="text-slate-600 leading-relaxed font-medium mb-8 bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                                            {currentCard.content}
+                                        </p>
+                                        <button 
+                                            onClick={() => setShowQuestion(true)}
+                                            className="w-full bg-blue-600 text-white py-4 rounded-xl font-black uppercase tracking-widest hover:bg-blue-700 transition-all"
+                                        >Ir a la Pregunta</button>
+                                    </div>
+                                ) : (
+                                    <div className="fade-in">
+                                        <h3 className="font-black text-slate-700 mb-4 text-lg">Reto de Comprensión:</h3>
+                                        <p className="font-medium text-slate-600 mb-6">{currentCard.question.text}</p>
+                                        
+                                        {!quizFeedback ? (
+                                            <div className="space-y-3">
+                                                {currentCard.question.options.map((opt, i) => (
+                                                    <button 
+                                                        key={i} 
+                                                        onClick={() => handleAnswer(opt)}
+                                                        className="w-full text-left p-4 rounded-xl border-2 border-slate-100 hover:border-blue-400 hover:bg-blue-50 transition-all font-medium text-sm text-slate-700"
+                                                    >{opt.text}</button>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="animate-in zoom-in">
+                                                <div className={`p-5 rounded-2xl mb-6 ${quizFeedback.isCorrect ? 'bg-emerald-50 border border-emerald-200' : 'bg-rose-50 border border-rose-200'}`}>
+                                                    <p className={`font-black uppercase text-xs tracking-widest mb-2 ${quizFeedback.isCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                                        {quizFeedback.isCorrect ? '✅ Respuesta Correcta' : '❌ Respuesta Incorrecta'}
+                                                    </p>
+                                                    <p className="text-sm font-medium text-slate-700">{quizFeedback.feedback}</p>
+                                                </div>
+                                                <button 
+                                                    onClick={nextCard}
+                                                    className="w-full bg-slate-900 text-white py-4 rounded-xl font-black uppercase tracking-widest hover:bg-slate-800 transition-all"
+                                                >{cardIndex < 4 ? 'Siguiente Ficha' : 'Ir al Planificador'}</button>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (step === 'builder') {
+                return (
+                    <div className="min-h-screen p-4 md:p-8 flex flex-col items-center bg-slate-100">
+                        <div className="w-full max-w-6xl fade-in">
+                            <div className="text-center mb-8 bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                                <h2 className="text-3xl font-black text-slate-800 uppercase tracking-tight">Arma tu Plan Semanal</h2>
+                                <p className="text-slate-600 font-medium mt-2 max-w-2xl mx-auto">
+                                    Arrastra los ejercicios a los días de la semana (Máx. 2 por día). Selecciona el tiempo que dedicarás. Tu plan será evaluado por su <strong>variedad y balance</strong>.
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                                {/* Opciones de Ejercicios */}
+                                <div className="lg:col-span-1 bg-white p-5 rounded-3xl shadow-lg border border-slate-200 h-fit sticky top-4">
+                                    <h3 className="font-black text-slate-700 uppercase mb-4 text-xs tracking-widest flex items-center gap-2">
+                                        <Icons.Dumbbell /> Banco de Ejercicios
+                                    </h3>
+                                    <div className="space-y-2 max-h-[60vh] overflow-y-auto custom-scrollbar pr-2">
+                                        {exercises.map(ex => (
+                                            <div 
+                                                key={ex.id}
+                                                draggable
+                                                onDragStart={(e) => handleDragStart(e, ex)}
+                                                className={`${ex.color} text-white p-3 rounded-xl cursor-grab shadow-sm hover:scale-[1.02] transition-all flex flex-col gap-1`}
+                                            >
+                                                <span className="font-bold text-sm flex items-center gap-2">{ex.icon} {ex.name}</span>
+                                                <span className="text-[9px] uppercase bg-white/20 w-fit px-2 py-0.5 rounded-full tracking-wider">{ex.type}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <p className="text-[10px] text-slate-400 mt-4 text-center font-bold uppercase tracking-wider">Arrastra hacia los días 👉</p>
+                                </div>
+
+                                {/* Tabla de Días */}
+                                <div className="lg:col-span-3 bg-white p-6 rounded-3xl shadow-lg border border-slate-200">
+                                    <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                                        {Object.keys(plan).map(day => (
+                                            <div 
+                                                key={day}
+                                                onDrop={(e) => handleDrop(e, day)}
+                                                onDragOver={handleDragOver}
+                                                onDragLeave={handleDragLeave}
+                                                className={`border-2 border-dashed rounded-2xl p-3 transition-all min-h-[150px] flex flex-col ${plan[day].length > 0 ? 'border-transparent bg-slate-50' : 'border-slate-300'}`}
+                                            >
+                                                <p className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3 text-center">{day}</p>
+                                                
+                                                <div className="flex-1 space-y-2">
+                                                    {plan[day].map(item => (
+                                                        <div key={item.uid} className={`${item.color} text-white p-2.5 rounded-xl shadow-md text-xs relative group animate-in zoom-in`}>
+                                                            <button onClick={() => removeExercise(day, item.uid)} className="absolute -top-1.5 -right-1.5 bg-red-500 text-white w-5 h-5 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity font-bold shadow-sm">✕</button>
+                                                            <div className="font-bold flex items-center gap-1 mb-1.5 truncate">
+                                                                {item.icon} {item.name}
+                                                            </div>
+                                                            <select 
+                                                                value={item.duration}
+                                                                onChange={(e) => updateDuration(day, item.uid, e.target.value)}
+                                                                className="w-full bg-white/20 text-white text-[10px] p-1 rounded outline-none font-bold cursor-pointer"
+                                                            >
+                                                                <option value="15" className="text-black">15 min</option>
+                                                                <option value="30" className="text-black">30 min</option>
+                                                                <option value="60" className="text-black">60 min</option>
+                                                            </select>
+                                                        </div>
+                                                    ))}
+                                                </div>
+
+                                                {plan[day].length === 0 && (
+                                                    <div className="flex-1 flex items-center justify-center">
+                                                        <p className="text-[10px] text-slate-400 font-bold uppercase">Vacío</p>
+                                                    </div>
+                                                )}
+                                                {plan[day].length > 0 && plan[day].length < 2 && (
+                                                    <div className="mt-2 text-center">
+                                                        <p className="text-[9px] text-slate-300 font-bold uppercase">+ 1 Espacio libre</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {planError && (
+                                        <div className="mt-6 bg-red-50 text-red-600 p-4 rounded-xl text-sm font-bold border border-red-200 animate-in slide-in-from-bottom-2">
+                                            ⚠️ {planError}
+                                        </div>
+                                    )}
+
+                                    <button 
+                                        onClick={evaluatePlan}
+                                        className="w-full mt-8 bg-blue-600 text-white py-4 rounded-xl font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-xl"
+                                    >Evaluar Mi Plan Físico</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (step === 'results') {
+                const totalScore = totalQuizScore + evaluation.score; // Max 15
+                
+                return (
+                    <div className="min-h-screen bg-slate-100 p-4 py-8 flex flex-col items-center">
+                        <div className="w-full max-w-3xl space-y-6">
+                            
+                            <div className="bg-slate-900 text-white p-6 rounded-3xl shadow-xl flex items-center gap-4">
+                                <div className="bg-white/20 p-3 rounded-full"><Icons.Camera /></div>
+                                <div>
+                                    <h2 className="text-xl font-black uppercase tracking-widest">Reporte de Evidencias</h2>
+                                    <p className="text-sm text-slate-300 font-medium">Toma 3 capturas de pantalla de las secciones de abajo para tu entrega en Teams.</p>
+                                </div>
+                            </div>
+
+                            {/* Foto 1: Teoría */}
+                            <div className="bg-white p-8 rounded-3xl shadow-lg border border-slate-200 relative">
+                                <span className="absolute top-4 right-4 bg-slate-100 text-slate-500 text-[10px] font-black uppercase px-3 py-1 rounded-full">📸 Foto 1</span>
+                                <h3 className="text-lg font-black text-slate-800 mb-4 uppercase tracking-tight flex items-center gap-2"><Icons.Brain /> 1. Comprensión Teórica</h3>
+                                <div className="bg-blue-50 p-6 rounded-2xl border border-blue-100 flex justify-between items-center">
+                                    <div>
+                                        <p className="text-sm font-bold text-slate-600 uppercase tracking-widest mb-1">Puntaje Fichas:</p>
+                                        <p className="text-sm text-slate-500 font-medium">Alumno: {studentName}</p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-4xl font-black text-blue-600">{totalQuizScore} <span className="text-lg text-blue-400">/ 5</span></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Foto 2: Plan y Retroalimentación */}
+                            <div className="bg-white p-8 rounded-3xl shadow-lg border border-slate-200 relative">
+                                <span className="absolute top-4 right-4 bg-slate-100 text-slate-500 text-[10px] font-black uppercase px-3 py-1 rounded-full">📸 Foto 2</span>
+                                <h3 className="text-lg font-black text-slate-800 mb-4 uppercase tracking-tight flex items-center gap-2"><Icons.Dumbbell /> 2. Plan y Retroalimentación</h3>
+                                
+                                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100 mb-4">
+                                    <div className="flex justify-between items-center mb-4 border-b border-slate-200 pb-2">
+                                        <p className="text-sm font-bold text-slate-600 uppercase tracking-widest">Calificación del Diseño:</p>
+                                        <p className="text-3xl font-black text-indigo-600">{evaluation.score} <span className="text-sm text-indigo-400">/ 10</span></p>
+                                    </div>
+                                    <div className="space-y-3">
+                                        {evaluation.messages.map((msg, i) => (
+                                            <p key={i} className={`text-sm font-medium leading-relaxed ${msg.includes('Penalización') ? 'text-red-600' : 'text-emerald-700'}`}>
+                                                {msg}
+                                            </p>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Foto 3: Puntaje Total */}
+                            <div className="bg-white p-8 rounded-3xl shadow-lg border-b-8 border-emerald-500 relative">
+                                <span className="absolute top-4 right-4 bg-slate-100 text-slate-500 text-[10px] font-black uppercase px-3 py-1 rounded-full">📸 Foto 3</span>
+                                <h3 className="text-lg font-black text-slate-800 mb-4 uppercase tracking-tight flex items-center gap-2"><Icons.Check /> 3. Puntaje Total (Módulo IV)</h3>
+                                
+                                <div className="bg-emerald-50 p-6 rounded-2xl border border-emerald-100 text-center">
+                                    <p className="text-xs font-bold text-emerald-800 uppercase tracking-widest mb-2">Total de Puntos Obtenidos</p>
+                                    <p className="text-6xl font-black text-emerald-600">{totalScore} <span className="text-xl text-emerald-400">/ 15</span></p>
+                                    <p className="text-[10px] text-emerald-700 font-bold mt-4 uppercase">Evaluación concluida. Cierra esta ventana tras tomar las capturas.</p>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                );
+            }
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
